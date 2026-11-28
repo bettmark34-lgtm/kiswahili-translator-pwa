@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#142b4a" />
+  <meta name="description" content="Kiswahili to English translator with offline dictionary and saved phrases." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>Kiswahili → English Translator</title>
+  <style>
+    :root {
+      --bg:#f4f6f9; --card:#ffffff; --accent:#a51f35; --text:#172b46;
+      --muted:#64748b; --success:#16835d; --warning:#a86108; --error:#b42335;
+      --border:#d8dee8; --input-bg:#f8fafc; --navy:#142b4a; --red:#a51f35;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html{min-height:100%;background:var(--bg);-webkit-text-size-adjust:100%;}
+    body{min-height:100vh;min-height:100dvh;font-family:Georgia,'Times New Roman',system-ui,serif;background:linear-gradient(180deg,#e9eef5 0%,var(--bg) 260px);color:var(--text);overflow-x:hidden;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);}
+    .app{display:flex;flex-direction:column;width:min(100%,640px);min-height:100vh;min-height:100dvh;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));}
+    header{text-align:center;margin-bottom:14px;padding:18px 12px 16px;background:var(--navy);border-radius:18px;border-bottom:5px solid var(--red);box-shadow:0 8px 20px rgba(20,43,74,.14);}
+    header:before{content:'🎓';display:block;font-size:1.65rem;margin-bottom:5px;}
+    header h1{font-size:1.45rem;font-weight:700;color:#fff;margin-bottom:4px;letter-spacing:.01em;}
+    header p{color:#d9e2ef;font-size:0.85rem;}
+    .status-bar{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+    .badge{font-size:0.7rem;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);}
+    .badge.offline{background:rgba(255,255,255,.12);color:#f3d4d8;}
+    .badge.online{background:rgba(255,255,255,.12);color:#dcf5e8;}
+    .save-banner{background:#fff;border:1px solid var(--border);border-left:4px solid var(--red);border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 3px 12px rgba(20,43,74,.05);}
+    .save-banner strong{display:block;margin-bottom:4px;font-size:0.9rem;}
+    .save-banner p{font-size:0.78rem;color:#cbd5e1;line-height:1.4;margin-bottom:10px;}
+    .save-btn{display:block;width:100%;padding:12px;border:none;border-radius:12px;background:var(--navy);color:white;font-size:0.95rem;font-weight:700;cursor:pointer;min-height:46px;}
+    .card{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--navy);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 5px 16px rgba(20,43,74,.055);}
+    label{display:block;font-size:0.72rem;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;}
+    .lang-tag{display:inline-block;background:#f8e9ec;color:var(--red);font-size:0.65rem;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:middle;text-transform:none;}
+    textarea,input[type="text"]{display:block;width:100%;max-width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:1.05rem;line-height:1.45;}
+    textarea{min-height:100px;resize:none;}
+    textarea:focus,input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(165,31,53,0.14);}
+    .btn-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+    button{flex:1;padding:13px 12px;border:none;border-radius:12px;font-size:0.92rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:0;touch-action:manipulation;}
+    button:disabled{opacity:0.55;}
+    .btn-primary{background:var(--navy);color:white;}
+    .btn-secondary{background:#e8edf4;color:var(--navy);border:1px solid #d5dce7;}
+    .btn-speak{background:#314b6c;color:white;flex:0 0 auto;min-width:120px;}
+    .btn-learn{background:var(--red);color:white;}
+    .status{margin-top:10px;font-size:0.8rem;color:var(--muted);min-height:18px;}
+    .status.error{color:var(--error);} .status.success{color:var(--success);} .status.warning{color:var(--warning);}
+    .result-area{margin-top:16px;display:none;}
+    .result-area.visible{display:block;}
+    .result-box{background:var(--input-bg);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:1.12rem;line-height:1.5;white-space:pre-wrap;min-height:60px;}
+    .audio-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+    .hint{margin-top:10px;font-size:0.76rem;color:var(--muted);}
+    /* History */
+    .history-section{margin-top:6px;}
+    .history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+    .history-header h2{font-size:0.95rem;font-weight:600;}
+    .history-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;}
+    .history-item{background:var(--input-bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:0.88rem;cursor:pointer;}
+    .history-item:active{border-color:var(--accent);}
+    .history-sw{color:var(--navy);font-weight:700;margin-bottom:3px;}
+    .history-en{color:var(--text);}
+    .history-empty{color:var(--muted);font-size:0.85rem;text-align:center;padding:16px 0;}
+    .learn-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:none;}
+    .learn-box.visible{display:block;}
+    footer{text-align:center;padding:14px 0 8px;color:var(--muted);font-size:0.72rem;}
+    @media(max-width:380px){
+      .app{padding-left:12px;padding-right:12px;}
+      .card{padding:13px;border-radius:14px;}
+      header h1{font-size:1.3rem;}
+      .btn-row,.audio-row{gap:8px;}
+      .btn-speak{min-width:0;}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Kiswahili → English</h1>
+      <p>Translate • Listen • Learn • History saved on this phone</p>
+      <div class="status-bar">
+        <span class="badge" id="netBadge">Checking…</span>
+        <span class="badge" id="memBadge">Memory: 0</span>
+      </div>
+    </header>
+
+    <div class="save-banner" id="saveBanner">
+      <strong>🎓 Install Kiswahili Translator</strong>
+      <p id="installHelp">Add this translator to your phone home screen for an app-style experience. Your history and learned words stay on this phone.</p>
+      <button class="save-btn" id="saveBtn">⬇️ Install App</button>
+    </div>
+
+    <div class="card">
+      <label>Swahili Text <span class="lang-tag">Kiswahili</span></label>
+      <textarea id="input" placeholder="Andika hapa… mfano: Habari yako? / Asante sana" rows="3"></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" id="translateBtn">🔄 Translate</button>
+        <button class="btn-secondary" id="clearBtn">Clear</button>
+      </div>
+      <div class="status" id="status"></div>
+
+      <div class="result-area" id="resultArea">
+        <label>English Translation <span class="lang-tag">English</span></label>
+        <div class="result-box" id="output"></div>
+        <div class="audio-row">
+          <button class="btn-speak" id="speakBtn">🔊 Play</button>
+          <button class="btn-secondary" id="stopBtn" style="flex:0 0 auto;min-width:80px;" disabled>Stop</button>
+          <button class="btn-learn" id="learnBtn" style="flex:0 0 auto;">📌 Learn this</button>
+        </div>
+        <p class="hint" id="sourceHint"></p>
+      </div>
+    </div>
+
+    <!-- LEARN NEW PHRASE -->
+    <div class="card learn-box" id="learnBox">
+      <label>Save custom translation (Learn)</label>
+      <input type="text" id="learnSw" placeholder="Swahili phrase" style="margin-bottom:8px;" />
+      <input type="text" id="learnEn" placeholder="English meaning" style="margin-bottom:10px;" />
+      <div class="btn-row">
+        <button class="btn-learn" id="saveLearnBtn">💾 Save to Memory</button>
+        <button class="btn-secondary" id="cancelLearnBtn">Cancel</button>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="card history-section">
+      <div class="history-header">
+        <h2>History & Learned</h2>
+        <button class="btn-secondary" id="clearHistoryBtn" style="flex:0 0 auto;min-width:auto;padding:8px 12px;font-size:0.8rem;min-height:34px;">Clear</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No history yet. Translate something!</div>
+      </div>
+    </div>
+
+    <footer>
+      History & learned phrases are saved in this phone’s browser<br>
+      Install this app from your browser to open it from your home screen
+    </footer>
+  </div>
+
+<script>
+// ========== STORAGE KEYS ==========
+const HIST_KEY = 'sw_en_history_v1';
+const LEARN_KEY = 'sw_en_learned_v1';
+
+// ========== BASE OFFLINE DICTIONARY ==========
+const BASE_DICT = {
+  "habari":"Hello / How are you?","habari yako":"How are you?","habari yako?":"How are you?",
+  "mambo":"What's up?","mambo vipi":"How's it going?","sijambo":"I'm fine","nzuri":"Fine / Good",
+  "asante":"Thank you","asante sana":"Thank you very much","karibu":"Welcome / You're welcome",
+  "karibu sana":"You're most welcome","pole":"Sorry","pole sana":"I'm very sorry","samahani":"Excuse me / Sorry",
+  "tafadhali":"Please","ndiyo":"Yes","hapana":"No","sawa":"Okay","kwa heri":"Goodbye","tutaonana":"See you later",
+  "tutaonana kesho":"See you tomorrow","lala salama":"Good night","asubuhi njema":"Good morning",
+  "jina langu ni":"My name is","unaitwa nani":"What is your name?","unatoka wapi":"Where are you from?",
+  "ninafurahi kukuona":"I'm happy to see you","sielewi":"I don't understand","naomba msaada":"I need help",
+  "nataka":"I want","naweza":"I can","napenda":"I like","ninaenda":"I am going","nina njaa":"I'm hungry",
+  "nina kiu":"I'm thirsty","bei gani":"How much?","ghali sana":"Very expensive","wapi":"Where?","lini":"When?",
+  "saa ngapi":"What time is it?","leo":"Today","kesho":"Tomorrow","hakuna shida":"No problem",
+  "hakuna matata":"No worries","sijui":"I don't know","safari njema":"Have a good journey","bahati nzuri":"Good luck"
+};
+
+function normalize(t){return (t||'').toLowerCase().replace(/[?.!,;:]+$/g,'').replace(/\s+/g,' ').trim();}
+
+// ========== LOAD MEMORY ==========
+function loadLearned(){
+  try{ return JSON.parse(localStorage.getItem(LEARN_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveLearned(obj){
+  localStorage.setItem(LEARN_KEY, JSON.stringify(obj));
+  updateMemBadge();
+}
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(HIST_KEY)) || []; }catch(e){ return []; }
+}
+function saveHistory(arr){
+  // keep last 50
+  localStorage.setItem(HIST_KEY, JSON.stringify(arr.slice(0,50)));
+}
+
+function getFullDict(){
+  return Object.assign({}, BASE_DICT, loadLearned());
+}
+
+// ========== UI REFS ==========
+const inputEl=document.getElementById('input'), outputEl=document.getElementById('output'),
+      statusEl=document.getElementById('status'), resultArea=document.getElementById('resultArea'),
+      translateBtn=document.getElementById('translateBtn'), clearBtn=document.getElementById('clearBtn'),
+      speakBtn=document.getElementById('speakBtn'), stopBtn=document.getElementById('stopBtn'),
+      learnBtn=document.getElementById('learnBtn'), netBadge=document.getElementById('netBadge'),
+      memBadge=document.getElementById('memBadge'), sourceHint=document.getElementById('sourceHint'),
+      historyList=document.getElementById('historyList'), clearHistoryBtn=document.getElementById('clearHistoryBtn'),
+      learnBox=document.getElementById('learnBox'), learnSw=document.getElementById('learnSw'),
+      learnEn=document.getElementById('learnEn'), saveLearnBtn=document.getElementById('saveLearnBtn'),
+      cancelLearnBtn=document.getElementById('cancelLearnBtn'), saveBtn=document.getElementById('saveBtn');
+
+let currentTranslation='', currentSwahili='', isOnline=navigator.onLine;
+
+function updateNet(){isOnline=navigator.onLine;netBadge.textContent=isOnline?'Online':'Offline';netBadge.className='badge '+(isOnline?'online':'offline');}
+function updateMemBadge(){
+  const learned = loadLearned();
+  const hist = loadHistory();
+  memBadge.textContent = 'Memory: ' + (Object.keys(learned).length + hist.length);
+}
+updateNet(); updateMemBadge();
+window.addEventListener('online',updateNet); window.addEventListener('offline',updateNet);
+
+// ========== RENDER HISTORY ==========
+function renderHistory(){
+  const hist = loadHistory();
+  const learned = loadLearned();
+  if(hist.length===0 && Object.keys(learned).length===0){
+    historyList.innerHTML = '<div class="history-empty">No history yet. Translate something!</div>';
+    return;
+  }
+  let html = '';
+  // Learned first
+  const learnedKeys = Object.keys(learned);
+  if(learnedKeys.length){
+    html += '<div style="font-size:0.75rem;color:var(--warning);margin-bottom:6px;">📌 Learned phrases</div>';
+    learnedKeys.slice(0,20).forEach(sw=>{
+      html += `<div class="history-item" data-sw="${sw.replace(/"/g,'&quot;')}" data-en="${learned[sw].replace(/"/g,'&quot;')}">
+        <div class="history-sw">${sw}</div><div class="history-en">${learned[sw]}</div></div>`;
+    });
+  }
+  if(hist.length){
+    html += '<div style="font-size:0.75rem;color:var(--muted);margin:10px 0 6px;">Recent translations</div>';
+    hist.forEach(item=>{
+      html += `<div class="history-item" data-sw="${item.sw.replace(/"/g,'&quot;')}" data-en="${item.en.replace(/"/g,'&quot;')}">
+        <div class="history-sw">${item.sw}</div><div class="history-en">${item.en}</div></div>`;
+    });
+  }
+  historyList.innerHTML = html;
+  // click to reuse
+  historyList.querySelectorAll('.history-item').forEach(el=>{
+    el.addEventListener('click',()=>{
+      inputEl.value = el.dataset.sw;
+      currentSwahili = el.dataset.sw;
+      currentTranslation = el.dataset.en;
+      outputEl.textContent = el.dataset.en;
+      resultArea.classList.add('visible');
+      sourceHint.textContent = 'From history / learned';
+      statusEl.textContent = '';
+    });
+  });
+}
+renderHistory();
+
+// ========== INSTALLABLE APP (PWA) ==========
+let installPrompt=null;
+const installHelp=document.getElementById('installHelp');
+const isInstalled=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+if(isInstalled){saveBtn.hidden=true;installHelp.textContent='This app is installed on your phone. Open it any time from your home screen.';}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;saveBtn.hidden=false;});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}
+saveBtn.addEventListener('click',async()=>{
+  if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;saveBtn.hidden=true;return;}
+  installHelp.textContent='To install: open this site in Chrome, tap the ⋮ menu, then choose “Install app” or “Add to Home screen”. The site must be hosted securely (HTTPS).';
+});
+window.addEventListener('appinstalled',()=>{saveBtn.hidden=true;installHelp.textContent='Installed! Open Kiswahili Translator from your phone home screen.';});
+
+// ========== TRANSLATION ==========
+const LINGVA=['https://lingva.ml','https://translate.igna.wtf','https://lingva.garudalinux.org'];
+
+async function onlineTranslate(text){
+  try{
+    const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=sw|en',{signal:AbortSignal.timeout(8000)});
+    const d=await r.json();
+    if(d.responseStatus===200 && d.responseData?.translatedText && !d.responseData.translatedText.includes('MYMEMORY WARNING'))
+      return {text:d.responseData.translatedText,source:'MyMemory'};
+  }catch(e){}
+  for(const base of LINGVA){
+    try{
+      const r=await fetch(base+'/api/v1/sw/en/'+encodeURIComponent(text),{signal:AbortSignal.timeout(7000)});
+      const d=await r.json();
+      if(d.translation) return {text:d.translation,source:'Lingva'};
+    }catch(e){}
+  }
+  throw new Error('unavailable');
+}
+
+async function handleTranslate(){
+  const raw=inputEl.value.trim();
+  if(!raw){statusEl.textContent='Tafadhali andika maneno ya Kiswahili.';statusEl.className='status error';return;}
+  translateBtn.disabled=true;
+  statusEl.textContent=isOnline?'Translating…':'Checking memory & offline dictionary…';
+  statusEl.className='status'; resultArea.classList.remove('visible'); sourceHint.textContent='';
+
+  const key=normalize(raw);
+  const dict=getFullDict();
+
+  if(dict[key]){
+    currentSwahili=raw; currentTranslation=dict[key];
+    outputEl.textContent=currentTranslation;
+    resultArea.classList.add('visible');
+    statusEl.textContent='Found in memory / offline dictionary';
+    statusEl.className='status success';
+    sourceHint.textContent='Source: '+(loadLearned()[key]?'Your learned phrase':'Offline dictionary');
+    addToHistory(raw, currentTranslation);
+    translateBtn.disabled=false; return;
+  }
+
+  if(!isOnline){
+    statusEl.textContent='Offline and phrase not in memory. Connect to internet or teach me the meaning.';
+    statusEl.className='status warning';
+    // still allow learning
+    currentSwahili=raw; currentTranslation='';
+    learnSw.value=raw; learnEn.value='';
+    learnBox.classList.add('visible');
+    translateBtn.disabled=false; return;
+  }
+
+  try{
+    const {text,source}=await onlineTranslate(raw);
+    currentSwahili=raw; currentTranslation=text;
+    outputEl.textContent=text;
+    resultArea.classList.add('visible');
+    statusEl.textContent='Translation ready'; statusEl.className='status success';
+    sourceHint.textContent='Source: '+source;
+    addToHistory(raw, text);
+  }catch(e){
+    statusEl.textContent='Could not translate. You can teach me the meaning below.';
+    statusEl.className='status error';
+    currentSwahili=raw; currentTranslation='';
+    learnSw.value=raw; learnEn.value='';
+    learnBox.classList.add('visible');
+  }finally{translateBtn.disabled=false;}
+}
+
+function addToHistory(sw, en){
+  let hist=loadHistory();
+  // avoid exact duplicates at top
+  hist=hist.filter(h=>normalize(h.sw)!==normalize(sw));
+  hist.unshift({sw, en, t:Date.now()});
+  saveHistory(hist);
+  renderHistory();
+  updateMemBadge();
+}
+
+// ========== LEARN ==========
+learnBtn.addEventListener('click',()=>{
+  learnSw.value = currentSwahili || inputEl.value.trim();
+  learnEn.value = currentTranslation || '';
+  learnBox.classList.add('visible');
+  learnEn.focus();
+});
+cancelLearnBtn.addEventListener('click',()=>learnBox.classList.remove('visible'));
+saveLearnBtn.addEventListener('click',()=>{
+  const sw=normalize(learnSw.value);
+  const en=(learnEn.value||'').trim();
+  if(!sw||!en){statusEl.textContent='Please enter both Swahili and English.';statusEl.className='status error';return;}
+  const learned=loadLearned();
+  learned[sw]=en;
+  saveLearned(learned);
+  currentSwahili=learnSw.value.trim();
+  currentTranslation=en;
+  outputEl.textContent=en;
+  resultArea.classList.add('visible');
+  sourceHint.textContent='Saved to your memory';
+  statusEl.textContent='Learned! This phrase will now work offline.';
+  statusEl.className='status success';
+  learnBox.classList.remove('visible');
+  addToHistory(currentSwahili, en);
+  renderHistory();
+});
+
+// ========== SPEECH ==========
+function speak(){
+  if(!currentTranslation||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(currentTranslation);
+  u.lang='en-US'; u.rate=0.92;
+  const voices=speechSynthesis.getVoices();
+  const pref=voices.find(v=>v.lang.startsWith('en')&&(v.name.includes('Google')||v.name.includes('Natural')||v.name.includes('Samantha')))||voices.find(v=>v.lang.startsWith('en'));
+  if(pref)u.voice=pref;
+  u.onstart=()=>{speakBtn.disabled=true;stopBtn.disabled=false;};
+  u.onend=u.onerror=()=>{speakBtn.disabled=false;stopBtn.disabled=true;};
+  speechSynthesis.speak(u);
+}
+function stopSpeaking(){speechSynthesis.cancel();speakBtn.disabled=false;stopBtn.disabled=true;}
+
+// ========== EVENTS ==========
+translateBtn.onclick=handleTranslate;
+clearBtn.onclick=()=>{inputEl.value='';outputEl.textContent='';currentTranslation='';currentSwahili='';resultArea.classList.remove('visible');statusEl.textContent='';sourceHint.textContent='';learnBox.classList.remove('visible');stopSpeaking();inputEl.focus();};
+speakBtn.onclick=speak; stopBtn.onclick=stopSpeaking;
+clearHistoryBtn.onclick=()=>{
+  if(confirm('Clear all history and learned phrases from this phone?')){
+    localStorage.removeItem(HIST_KEY);
+    localStorage.removeItem(LEARN_KEY);
+    renderHistory(); updateMemBadge();
+    statusEl.textContent='Memory cleared.'; statusEl.className='status';
+  }
+};
+inputEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleTranslate();}});
+if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+</script>
+</body>
+</html>
